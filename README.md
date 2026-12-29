@@ -22,7 +22,7 @@ A full-stack Python and Django web application for quickly evaluating multi-resi
 
 ## Roadmap
 - [x] **Step 1**: Project setup, `.venv`, Django skeleton (`config` + `properties`), initial GitHub push
-- [ ] **Step 2**: Database models (`Property`, `Unit`) and Django Admin
+- [x] **Step 2**: Database models (`Property`, `Unit`) and Django Admin
 - [ ] **Step 3**: Pure Python financial calculation engine + red-flag scoring & unit tests
 - [ ] **Step 4**: Input forms and Actual-vs-Target property dashboard
 - [ ] **Step 5**: Rent roll CSV upload and summary report
