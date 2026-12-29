@@ -40,6 +40,12 @@ class Property(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Meta holds settings about the model (the table) itself, not its columns.
+    # Human-readable plural name shown in the Django admin.
+    # By default Django adds an "s" ("Propertys"), so we set it ourselves.
+    class Meta:
+        verbose_name_plural = "properties"
+
     def __str__(self):
         return f"{self.address} ({self.num_doors} doors)"
 
@@ -54,10 +60,3 @@ class Unit(models.Model):
 
     def __str__(self):
         return f"{self.unit_label} - ${self.monthly_rent}/mo"
-
-
-    # Meta holds settings about the model (the table) itself, not its columns.
-    # Human-readable plural name shown in the Django admin.
-    # By default Django adds an "s" ("Propertys"), so we set it ourselves.
-class Meta:
-    verbose_name_plural = "properties"
