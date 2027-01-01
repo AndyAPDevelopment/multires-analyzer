@@ -23,9 +23,67 @@ A full-stack Python and Django web application for quickly evaluating multi-resi
 ## Roadmap
 - [x] **Step 1**: Project setup, `.venv`, Django skeleton (`config` + `properties`), initial GitHub push
 - [x] **Step 2**: Database models (`Property`, `Unit`) and Django Admin
-- [ ] **Step 3**: Pure Python financial calculation engine + red-flag scoring & unit tests
+- [x] **Step 3**: Pure Python financial calculation engine + red-flag scoring & unit tests
 - [ ] **Step 4**: Input forms and Actual-vs-Target property dashboard
+- [ ] **Step 4b**: Editable targets: move `TARGETS` into a `TargetSetting` model, editable in admin and a settings page
 - [ ] **Step 5**: Rent roll CSV upload and summary report
+
+## Step 3 Cheat Sheet: Financial Engine
+
+### Files and why they exist
+
+| File | What it does | Why it's separate |
+| --- | --- | --- |
+| `properties/calculations.py` | Pure math functions (NOI, mortgage payment, cap rate...). Numbers in, one number out. | No Django or database, so it's easy to check by hand and test. |
+| `properties/analysis.py` | `analyze_property(prop)` pulls a `Property` and its units from the database, runs every calculation, and returns a dictionary of named results. | Connects the database to the math, so `calculations.py` stays pure. |
+| `properties/evaluation.py` | `TARGETS` list, `check_target()`, and `evaluate()`. Compares results to targets, gives green/red flags, a 0-100 score, and a recommendation. | Targets are data, not code. Change a number in one place without touching the logic. |
+| `properties/tests.py` | 7 unit tests with hand-checked answers. Run with `python manage.py test properties`. | Safety net: if a formula breaks later, a test fails right away. |
+
+### How they connect
+
+```mermaid
+flowchart LR
+    DB[(Property + Units in database)] --> A[analysis.py<br/>analyze_property]
+    C[calculations.py<br/>formulas] --> A
+    A -->|results dict| E[evaluation.py<br/>evaluate]
+    T[TARGETS list] --> E
+    E --> R[Flags + score + recommendation]
+```
+
+### Core formulas (the chain)
+
+Percentages are entered the human way (4.5 means 4.5%).
+
+| Metric | Formula |
+| --- | --- |
+| Gross Operating Income (GOI) | sum of monthly rents × 12 + other annual income |
+| Effective Gross Income (EGI) | GOI × (1 − vacancy %) |
+| Operating Expenses | fixed yearly expenses + EGI × management % |
+| Net Operating Income (NOI) | EGI − operating expenses |
+| Loan Amount | purchase price × (1 − down payment %) |
+| Monthly Mortgage Payment | P × r / (1 − (1 + r)^−n), where P = loan, r = annual rate ÷ 12, n = years × 12 |
+| Annual Debt Service (ADS) | monthly payment × 12 |
+| Annual Cash Flow | NOI − ADS |
+| Total Cash Required | purchase price × down payment % + purchase costs |
+
+### Key indicators and default targets
+
+| Indicator | Formula | Meaning | Default target |
+| --- | --- | --- | --- |
+| Cap Rate | NOI ÷ price × 100 | Return if bought all cash; compares buildings regardless of financing | ≥ 6% |
+| Cash-on-Cash Return | annual cash flow ÷ total cash required × 100 | Return on the cash you actually put in | ≥ 8% |
+| DSCR | NOI ÷ ADS | How many times NOI covers the mortgage; lenders want about 1.2+ | ≥ 1.2 |
+| Gross Rent Multiplier (GRM) | price ÷ GOI | Years of gross rent the price equals; lower is better | ≤ 12 |
+| Monthly Profit per Door | annual cash flow ÷ 12 ÷ number of doors | Average monthly cushion per unit | ≥ $100 |
+| Cost per Door | price ÷ number of doors | Price per unit; compares buildings of different sizes | ≤ $250,000 |
+| Payback Period | total cash required ÷ annual cash flow | Years to earn back your cash; none if cash flow is negative | ≤ 15 years |
+
+**Score** = share of targets met × 100. 80+ means "Strong candidate", 50-79 "Worth a closer look", and under 50 "Likely pass".
+
+### Python gotchas learned
+- Indentation is the block structure (like C's `{}`). A `return` indented inside a loop ends the function on the first pass.
+- In `python manage.py shell`, press Enter twice after an indented block, and restart the shell after editing a file.
+- Use `Decimal`, not `float`, for money.
 
 ## Local Setup
 ```bash
