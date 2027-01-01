@@ -28,6 +28,58 @@ A full-stack Python and Django web application for quickly evaluating multi-resi
 - [ ] **Step 4b**: Editable targets: move `TARGETS` into a `TargetSetting` model, editable in admin and a settings page
 - [ ] **Step 5**: Rent roll CSV upload and summary report
 
+## Step 1 Cheat Sheet: Project Setup
+
+### Every time you sit down to work
+
+```bash
+cd ~/Documents/odin-project/repos/multires-analyzer
+source .venv/bin/activate      # prompt shows (.venv) when active
+python manage.py runserver     # http://127.0.0.1:8000, stop with Ctrl+C
+```
+
+Tip: keep `runserver` in one terminal tab and run other commands in a second tab.
+
+### What we set up and why
+
+| Item | What it is | Why |
+| --- | --- | --- |
+| `.venv/` | Virtual environment: this project's own copy of Python packages | Keeps Django out of Fedora's system Python. Hidden folder (`Ctrl+H` in Files, or `ls -la`). |
+| `requirements.txt` | List of packages and exact versions | `.venv` isn't on GitHub, so anyone can rebuild it with `pip install -r requirements.txt`. |
+| `manage.py` | Django's command-line tool for this project | Runs the server, migrations, shell, tests. |
+| `config/` | The project: global settings (`settings.py`) and top-level URLs (`urls.py`) | Named `config` and created with `.` so `manage.py` sits at the repo root. |
+| `properties/` | Our app: models, admin, math, tests | One self-contained feature module. |
+| `.gitignore` | Files Git should never track | Keeps `.venv/`, `__pycache__/`, `*.pyc`, and `db.sqlite3` off GitHub. |
+
+### Setup commands (run once)
+
+| Command | What it does |
+| --- | --- |
+| `python3 -m venv .venv` | Creates the virtual environment folder. |
+| `pip install django` | Installs Django into `.venv`. |
+| `pip freeze > requirements.txt` | Saves the installed package list to a file (`>` redirects output). |
+| `django-admin startproject config .` | Creates the project skeleton: `manage.py` and `config/`. |
+| `python manage.py startapp properties` | Creates the `properties` app folder. |
+
+### Git basics
+
+| Command | What it does |
+| --- | --- |
+| `git status` | Shows changed and untracked files. Press `q` to exit if it opens a pager. |
+| `git add .` | Stages every change for the next commit. |
+| `git commit -m "message"` | Saves a local checkpoint. Works offline; make as many as you like. |
+| `git remote add origin <url>` | Links the local repo to GitHub (once). |
+| `git push -u origin main` | First push. After that, just `git push`. |
+| `git commit --amend -m "new message"` | Rewords the last commit. If already pushed, follow with `git push --force-with-lease`. |
+
+Flow: edit, then `git add`, then `git commit`, then `git push`. Commits live locally until you push.
+
+### Gotchas learned
+- A `>` prompt means bash is waiting for you to finish something, usually a missing closing quote. Press `Ctrl+C` and retype.
+- Stuck in vim after `git commit` without `-m`: press `Esc`, type `:wq`, press `Enter`. In nano: `Ctrl+O`, `Enter`, `Ctrl+X`.
+- Edit files in VS Code with `code filename.py` instead of nano.
+- Save a file (`Ctrl+S`) before committing it, or Git commits the old version.
+
 ## Step 2 Cheat Sheet: Database Models and Admin
 
 ### Files and what they do
