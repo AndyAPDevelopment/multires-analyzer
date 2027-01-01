@@ -33,7 +33,6 @@ A full-stack Python and Django web application for quickly evaluating multi-resi
 ### Every time you sit down to work
 
 ```bash
-cd ~/Documents/odin-project/repos/multires-analyzer
 source .venv/bin/activate      # prompt shows (.venv) when active
 python manage.py runserver     # http://127.0.0.1:8000, stop with Ctrl+C
 ```
