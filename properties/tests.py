@@ -6,6 +6,8 @@ from django.test import SimpleTestCase
 
 from properties import calculations as calc
 
+from properties.evaluation import check_target, evaluate
+
 
 # SimpleTestCase = a Django test that doesn't touch the database (fast).
 # Every method whose name starts with "test_" runs as its own test.
@@ -43,3 +45,24 @@ class CalculationsTest(SimpleTestCase):
     def test_payback_none_when_losing_money(self):
         # A building that loses money never pays back your cash.
         self.assertIsNone(calc.payback_period_years(D("100000"), D("-500")))
+
+class EvaluationTest(SimpleTestCase):
+
+    def test_check_target_rules(self):
+        # "min" passes at or above the target, "max" passes at or below it.
+        self.assertTrue(check_target(D("1.3"), "min", D("1.2")))
+        self.assertFalse(check_target(D("1.1"), "min", D("1.2")))
+        self.assertTrue(check_target(D("10"), "max", D("12")))
+        # A missing value (like no payback) always counts as a red flag.
+        self.assertFalse(check_target(None, "max", D("15")))
+
+    def test_all_targets_met_scores_100(self):
+        # A made-up dream deal that beats every target.
+        great_deal = {
+            "cap_rate": D("9"), "cash_on_cash": D("12"), "dscr": D("1.5"),
+            "grm": D("8"), "monthly_profit_per_door": D("300"),
+            "cost_per_door": D("150000"), "payback_years": D("8"),
+        }
+        report = evaluate(great_deal)
+        self.assertEqual(report["score"], 100)
+        self.assertEqual(report["recommendation"], "Strong candidate")
