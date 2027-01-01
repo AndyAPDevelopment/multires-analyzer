@@ -28,6 +28,76 @@ A full-stack Python and Django web application for quickly evaluating multi-resi
 - [ ] **Step 4b**: Editable targets: move `TARGETS` into a `TargetSetting` model, editable in admin and a settings page
 - [ ] **Step 5**: Rent roll CSV upload and summary report
 
+## Step 2 Cheat Sheet: Database Models and Admin
+
+### Files and what they do
+
+| File | What it does |
+| --- | --- |
+| `config/settings.py` | `'properties'` added to `INSTALLED_APPS` so Django knows our app exists. |
+| `properties/models.py` | Defines the tables as Python classes: `Property` (one building) and `Unit` (one apartment in the rent roll). |
+| `properties/migrations/` | Auto-generated files describing each change to the tables. Commit them so anyone who clones gets the same tables. |
+| `properties/admin.py` | Registers `Property` in Django Admin, with units shown inline on the building's page. |
+| `db.sqlite3` | The local database file. Ignored by Git. |
+
+### Database tables
+
+```mermaid
+erDiagram
+    PROPERTY ||--o{ UNIT : "has many"
+    PROPERTY {
+        int id PK
+        string address
+        int num_doors
+        decimal purchase_price
+        decimal vacancy_rate
+        decimal interest_rate
+    }
+    UNIT {
+        int id PK
+        int property_id FK
+        string unit_label
+        decimal monthly_rent
+        bool is_occupied
+    }
+```
+
+One property has zero or more units, linked by a `ForeignKey`. Deleting a property deletes its units (`on_delete=models.CASCADE`).
+
+### How the ORM maps to SQL
+
+| Django | SQL |
+| --- | --- |
+| A class (`class Unit(models.Model)`) | A table (`properties_unit`) |
+| A class attribute (`monthly_rent = ...`) | A column |
+| One object of the class | One row |
+| `ForeignKey(Property, ...)` | `property_id` column referencing `properties_property(id)` |
+| `Property.objects.first()` | `SELECT * FROM properties_property LIMIT 1` |
+
+Django adds the `id` primary key automatically. Money uses `DecimalField` to avoid floating-point rounding errors.
+
+### Key ideas
+- **Project vs. app**: the project (`config/`) is the whole site. An app (`properties/`) is one self-contained feature module, plugged in via `INSTALLED_APPS`.
+- **`class Meta`**: settings about the table itself, not its columns. We used `verbose_name_plural = "properties"` to fix Django's automatic "Propertys" label in the admin.
+- **`related_name="units"`**: lets us write `prop.units.all()` to get a building's units.
+- **`TabularInline`**: shows a building's units as a small table on its admin page.
+
+### Commands
+
+| Command | When to use it |
+| --- | --- |
+| `python manage.py makemigrations` | After changing `models.py`. Writes a migration file describing the change. |
+| `python manage.py migrate` | Applies migration files to `db.sqlite3`. Also creates Django's built-in tables on a fresh project. |
+| `python manage.py sqlmigrate properties 0001` | Shows the real SQL a migration runs. |
+| `python manage.py createsuperuser` | Creates a login for `http://127.0.0.1:8000/admin`. |
+| `python manage.py shell` | Python prompt with the project loaded, for trying out code. |
+
+### Gotchas learned
+- `code admin` creates a file literally named `admin`. Always include the extension: `code properties/admin.py`.
+- In `INSTALLED_APPS`, your own app is just `'properties'`, not `'django.contrib.properties'`.
+- `class Meta` must be indented inside the model class, or Python treats it as a separate class.
+- Run commands from the project folder (the one with `manage.py`). Use `pwd` if lost.
+
 ## Step 3 Cheat Sheet: Financial Engine
 
 ### Files and why they exist
